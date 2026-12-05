@@ -67,3 +67,7 @@ A guided tour: [docs/walkthrough.md](docs/walkthrough.md).
 | `Music.java` | ~180 | the music-video tiles, ratings and lists, with an outbox for offline changes |
 | `PlaybackService.java` | 22 | keeps the process in the foreground while playing out of sight |
 | `SyncJob.java` | 14 | the hourly background sync |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
