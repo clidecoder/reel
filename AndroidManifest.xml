@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.deluxified.reel" android:versionCode="17" android:versionName="2.4">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <application android:label="Reel" android:icon="@mipmap/ic_games" android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="true">
+        <activity android:name=".ReelActivity" android:exported="true"
+            android:launchMode="singleTask" android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="true" android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <activity-alias android:name=".GamesReel" android:targetActivity=".ReelActivity"
+            android:label="Games Reel" android:icon="@mipmap/ic_games" android:exported="true">
+            <meta-data android:name="reel" android:value="deluxified-games-tv.mp4" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".OriginalsReel" android:targetActivity=".ReelActivity"
+            android:label="Originals Reel" android:icon="@mipmap/ic_originals" android:exported="true">
+            <meta-data android:name="reel" android:value="original-games-tv.mp4" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".MusicVideos" android:targetActivity=".ReelActivity"
+            android:label="Music Videos" android:icon="@mipmap/ic_music" android:exported="true">
+            <meta-data android:name="reel" android:value="dir:MusicVideos" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".DanceVideos" android:targetActivity=".ReelActivity"
+            android:label="Dance Videos" android:icon="@mipmap/ic_mv_dance" android:exported="true">
+            <meta-data android:name="reel" android:value="list:Dance" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Videos80s" android:targetActivity=".ReelActivity"
+            android:label="80s Videos" android:icon="@mipmap/ic_mv_80s" android:exported="true">
+            <meta-data android:name="reel" android:value="list:80s" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Videos90s" android:targetActivity=".ReelActivity"
+            android:label="90s Videos" android:icon="@mipmap/ic_mv_90s" android:exported="true">
+            <meta-data android:name="reel" android:value="list:90s" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".SynthVideos" android:targetActivity=".ReelActivity"
+            android:label="Synth-Pop Videos" android:icon="@mipmap/ic_mv_synth" android:exported="true">
+            <meta-data android:name="reel" android:value="list:Synth-Pop" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".SlopcoreVideos" android:targetActivity=".ReelActivity"
+            android:label="Slopcore Videos" android:icon="@mipmap/ic_mv_slop" android:exported="true">
+            <meta-data android:name="reel" android:value="list:Slopcore" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <service android:name=".PlaybackService" android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".SyncJob" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

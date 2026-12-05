@@ -1,0 +1,7 @@
+build/
+*.apk
+*.idsig
+*.bak*
+src.bak*/
+bak-*/
+Slopcore.txt
