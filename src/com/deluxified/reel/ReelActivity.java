@@ -32,6 +32,9 @@ import android.media.MediaMetadata;
 import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.util.Rational;
@@ -61,7 +64,10 @@ import java.util.List;
 // Plays from /sdcard/Movies/ forever. The launcher alias's <meta-data android:name="reel"> is either
 // one file under deluxified/ (looped: the slideshows), "dir:<folder>" (every video in that folder,
 // shuffled, back to back: the music videos), or "list:<name>" (the videos named, one per line, in
-// <app external files>/<name>.txt; paths are relative to /sdcard/Movies/). With an HDMI/presentation display attached it plays
+// <app external files>/<name>.txt; paths are relative to /sdcard/Movies/). Reel is also a video
+// player for the rest of the phone: a video opened from elsewhere (a finished download's
+// notification, Files) that lives under Movies/ plays in its folder's reel, starting with it; any
+// other video plays on its own, looped ("file:<path>", or "uri:<content uri>" if it has no path). With an HDMI/presentation display attached it plays
 // there; the S10e can only send 4096x2160 and the TV squeezes that back to 16:9, so every video is
 // fitted into a 16:9 frame and then stretched by 4096/3840 to come out true. Without one it plays
 // letterboxed on the phone, and a tap brings the same remote up over the video. Lists and new videos
@@ -128,6 +134,7 @@ public class ReelActivity extends Activity implements DisplayManager.DisplayList
     SharedPreferences spots;
     String resumeFile;    // the video to pick up part way through, and where
     int resumeMs;
+    String opened;        // the video opened from elsewhere, for loadQueue to start on
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -185,7 +192,7 @@ public class ReelActivity extends Activity implements DisplayManager.DisplayList
         String before = reel;
         saveSpot();
         pickReel(i);
-        if (!reel.equals(before)) { loadQueue(); restart(); }
+        if (!reel.equals(before) || opened != null) { loadQueue(); restart(); }
     }
 
     void pickReel(Intent i) {
@@ -196,6 +203,43 @@ public class ReelActivity extends Activity implements DisplayManager.DisplayList
             }
         } catch (PackageManager.NameNotFoundException ignored) {}
         if (i.getStringExtra("reel") != null) reel = i.getStringExtra("reel");
+        if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) openVideo(i.getData());
+    }
+
+    void openVideo(Uri u) {
+        String p = pathOf(u);
+        if (p == null || !new File(p).isFile()) { reel = "uri:" + u; opened = nameOf(u); return; }
+        if (p.startsWith("/storage/emulated/0/")) p = "/sdcard/" + p.substring(20);
+        if (!p.startsWith(ROOT)) { reel = "file:" + p; opened = p; return; }
+        String rel = p.substring(ROOT.length()), dir = new File(rel).getParent();
+        if ("deluxified".equals(dir)) reel = new File(rel).getName();
+        else reel = "dir:" + (dir == null ? "" : dir);
+        opened = p;
+    }
+
+    // The file behind a content:// link: Reel's own downloads by id, else MediaStore's _data.
+    String pathOf(Uri u) {
+        if ("file".equals(u.getScheme())) return u.getPath();
+        String id = u.getLastPathSegment();
+        if (id != null && id.startsWith("raw:")) return id.substring(4);
+        if (u.getAuthority() != null && u.getAuthority().contains("downloads"))
+            try (Cursor q = getSystemService(DownloadManager.class).query(new DownloadManager.Query().setFilterById(Long.parseLong(id)))) {
+                if (q.moveToFirst()) {
+                    String local = q.getString(q.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI));
+                    if (local != null) return Uri.parse(local).getPath();
+                }
+            } catch (RuntimeException ignored) {}
+        try (Cursor q = getContentResolver().query(u, new String[]{"_data"}, null, null, null)) {
+            if (q != null && q.moveToFirst() && q.getString(0) != null) return q.getString(0);
+        } catch (RuntimeException ignored) {}
+        return null;
+    }
+
+    String nameOf(Uri u) {
+        try (Cursor q = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (q != null && q.moveToFirst() && q.getString(0) != null) return q.getString(0);
+        } catch (RuntimeException ignored) {}
+        return "Video";
     }
 
     boolean isDir() { return reel.startsWith("dir:") || reel.startsWith("list:"); }
@@ -203,6 +247,7 @@ public class ReelActivity extends Activity implements DisplayManager.DisplayList
     void loadQueue() {
         queue.clear();
         pos = 0;
+        if (reel.startsWith("file:") || reel.startsWith("uri:")) { queue.add(new File(opened != null ? opened : reel.substring(reel.indexOf(':') + 1))); opened = null; resumeSpot(); return; }
         if (!isDir()) { queue.add(new File(ROOT + "deluxified/" + reel)); resumeSpot(); return; }
         if (reel.startsWith("list:")) {
             File list = new File(getExternalFilesDir(null), reel.substring(5) + ".txt");
@@ -223,7 +268,11 @@ public class ReelActivity extends Activity implements DisplayManager.DisplayList
             if (n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".webm") || n.endsWith(".m4v") || n.endsWith(".mpg")) queue.add(f);
         }
         Collections.shuffle(queue);
-        resumeSpot();
+        if (opened != null && queue.contains(new File(opened))) {
+            pos = queue.indexOf(new File(opened));
+            resumeFile = null;
+        } else resumeSpot();
+        opened = null;
     }
 
     // Start on the video this reel was last playing, at the spot it was at.
@@ -562,7 +611,8 @@ public class ReelActivity extends Activity implements DisplayManager.DisplayList
         try {
             player.reset();
             player.setLooping(!isDir());
-            player.setDataSource(f.getPath());
+            if (reel.startsWith("uri:")) player.setDataSource(this, Uri.parse(reel.substring(4)));
+            else player.setDataSource(f.getPath());
             player.prepareAsync();
         } catch (Exception e) {
             if (queue.size() > 1) surface.postDelayed(() -> step(1), 300);

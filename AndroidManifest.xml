@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.deluxified.reel" android:versionCode="17" android:versionName="2.4">
+    package="com.deluxified.reel" android:versionCode="19" android:versionName="2.6">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
@@ -17,7 +17,15 @@
             android:launchMode="singleTask" android:screenOrientation="sensorLandscape"
             android:supportsPictureInPicture="true" android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
-            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+        </activity>
         <activity-alias android:name=".GamesReel" android:targetActivity=".ReelActivity"
             android:label="Games Reel" android:icon="@mipmap/ic_games" android:exported="true">
             <meta-data android:name="reel" android:value="deluxified-games-tv.mp4" />
